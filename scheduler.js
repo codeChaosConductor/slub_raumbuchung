@@ -82,7 +82,7 @@ function assignAndValidateBookings(rawBookings) {
 }
 
 async function runBookingAttempt(job) {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: !TEST_MODE });
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -224,9 +224,35 @@ async function runBookingAttempt(job) {
         return true;
       }
 
-      const titleElementId = 'reservation-title';
-      const verwendungszweckElementId = Array.from(document.querySelectorAll('label')).find(l => l.textContent.includes('Verwendungszweck'))?.getAttribute('for');
-      const personenanzahlElementId = Array.from(document.querySelectorAll('label')).find(l => l.textContent.includes('Personenanzahl'))?.getAttribute('for');
+      // 1. Title Element (assuming static ID)
+const titleElementId = 'reservation-title';
+
+// 2. Helper function to find elements/IDs robustly by label text (ignoring asterisks/whitespace)
+const getElementIdByLabel = (labelText) => {
+  const label = Array.from(document.querySelectorAll('label')).find(l => 
+    l.textContent && l.textContent.replace(/\s*\*\s*$/, '').trim().includes(labelText)
+  );
+  
+  if (!label) return null;
+  
+  // Check 'for' attribute
+  const htmlFor = label.getAttribute('for');
+  if (htmlFor) return htmlFor;
+  
+  // Fallback: Check associated control or sibling element
+  return label.control?.id || label.nextElementSibling?.id || null;
+};
+
+// 3. Verwendungszweck (Textarea / Fallback to name attribute)
+const verwendungszweckElementId = 
+  getElementIdByLabel('Verwendungszweck') || 
+  document.querySelector('[name="psiattribute[71]"]')?.id;
+
+// 4. Personenanzahl (React-Select / Fallback to name attribute)
+// Note: React-select uses an internal combobox input and a hidden input for form data ([name="psiattribute[31]"])
+const personenanzahlElementId = 
+  getElementIdByLabel('Personenanzahl') || 
+  document.querySelector('[name="psiattribute[31]"]')?.id;
 
       // 1. Set Title
       await forceSetInputValue(titleElementId, jobTitle);
@@ -356,31 +382,50 @@ async function runBookingAttempt(job) {
     if (TEST_MODE) {
       console.log(`[TEST_MODE] Bypassing target unlock time. Proceeding to book immediately...`);
     } else {
+      console.log(`Waiting for booking time...going into timeout`);
       const delay = job.targetUnlockTime.getTime() - Date.now();
       if (delay > 0) await page.waitForTimeout(delay);
     }
 
-    let success = false, attempts = 0;
-    while (!success && attempts < 5) {
-      attempts++;
-      await page.evaluate(() => {
-        const btn = document.getElementsByClassName('btn btn-primary')[0];
-        if (btn) btn.click();
-      });
-      await page.waitForTimeout(1200);
+    console.log(`Trying to book room now`);
+let success = false, attempts = 0;
+while (!success && attempts < 5) {
+  console.log(attempts);
+  attempts++;
+  await page.evaluate(() => {
+    const btn = document.getElementsByClassName('btn btn-primary')[0];
+    if (btn) btn.click();
+  });
+  await page.waitForTimeout(1200);
 
-      const hasWarning = await page.evaluate(() => {
-        const warnBtn = document.getElementsByClassName('btn btn-warning')[0];
-        if (warnBtn) { warnBtn.click(); return true; }
-        return false;
-      });
-
-      if (!hasWarning) success = true;
-      else await page.waitForTimeout(1000);
+  // Instead of returning just true/false, we check for the warning button, 
+  // click it, and return the warning message string (or null).
+  const warningMessage = await page.evaluate(() => {
+    const warnBtn = document.getElementsByClassName('btn btn-warning')[0];
+    if (warnBtn) { 
+      warnBtn.click(); 
+      
+      // Safely fetch the string using your DOM navigation path
+      const targetElement = document.getElementsByClassName('reservation-saving-modal-content')[0]
+        ?.children[0]
+        ?.children[2];
+        
+      return targetElement ? targetElement.textContent : 'Warning button found, but text element missing';
     }
+    return null;
+  });
 
-    if (!success) throw new Error(`Failed to secure initial slot.`);
-    console.log(`[Success] Initial 15-min slot secured!`);
+  if (!warningMessage) {
+    success = true;
+  } else {
+    // Print the warning message into your console
+    console.log(`[Warning Encountered]: ${warningMessage}`);
+    await page.waitForTimeout(1000);
+  }
+}
+
+if (!success) throw new Error(`Failed to secure initial slot.`);
+console.log(`[Success] Initial 15-min slot secured!`);
 
     // Rolling extension loop
     let currentEndTime = initialEndTime;
@@ -433,3 +478,8 @@ function scheduleJobsFromFile(jsonPath) {
 }
 
 module.exports = { scheduleJobsFromFile, assignAndValidateBookings };
+
+if (require.main === module) {
+  console.log('[TEST_MODE] Running scheduleJobsFromFile directly...');
+  scheduleJobsFromFile(BOOKINGS_FILE);
+}
