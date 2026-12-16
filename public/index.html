@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Room Booking Desk &mdash; Automation Panel</title>
+  <link rel="icon" type="image/png" href="assets/logo_small.jpg">
   <style>
     :root {
       color-scheme: dark;
@@ -84,21 +85,19 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: .7rem;
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: -.01em;
+      gap: 12px;
     }
     .brand .logo {
-      width: 42px; height: 42px; border-radius: 13px;
-      display: grid; place-items: center;
-      font-size: 1.3rem;
-      color: #fff;
-      background:
-        linear-gradient(140deg, var(--primary-2), var(--primary), var(--accent));
-      background-size: 220% 220%;
-      animation: hue 8s linear infinite;
-      box-shadow: 0 0 24px rgba(106,90,249,.5);
+      flex-shrink: 0;
+    }
+    .brand .logo img {
+      height: 52px;
+      width: auto;
+      max-width: 180px;
+      border-radius: 12px;
+      object-fit: contain;
+      display: block;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     .brand small {
       display: block;
@@ -432,7 +431,9 @@
   <!-- TOP BAR -->
   <div class="topbar">
     <div class="brand">
-      <div class="logo">&#9733;</div>
+      <div class="logo">
+        <img src="assets/logo_big.jpg" alt="SLUB Room Booking Desk Logo">
+      </div>
       <div>SLUB Room Booking Desk
         <small>Automation &amp; Scheduling Console</small>
       </div>
