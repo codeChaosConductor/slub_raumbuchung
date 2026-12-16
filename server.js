@@ -9,6 +9,7 @@ const app = express();
 const upload = multer({ dest: 'uploads/' });
 
 app.use(express.json());
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use(express.urlencoded({ extended: true }));
 app.use(session({
   secret: 'room-booking-secure-key',
@@ -110,4 +111,4 @@ if (fs.existsSync(BOOKINGS_FILE)) {
   scheduleJobsFromFile(BOOKINGS_FILE);
 }
 
-app.listen(3000, () => console.log('Multi-account booking system running on http://localhost:3000'));
+app.listen(3000,'127.0.0.1', () => console.log('Multi-account booking system running on http://localhost:3000'));

@@ -2,70 +2,538 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Room Booking Automation Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Room Booking Desk &mdash; Automation Panel</title>
+  <link rel="icon" type="image/png" href="assets/logo_small.jpg">
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; background: #f4f4f9; }
-    .card { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 650px; margin-bottom: 1.5rem; }
-    pre { background: #eee; padding: 1rem; border-radius: 4px; overflow-x: auto; max-height: 250px; }
-    input, button { margin-bottom: 0.5rem; display: block; padding: 0.5rem; width: 100%; box-sizing: border-box; }
-    button { background: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
-    button.logout { background: #cc0000; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9rem; }
-    th { background-color: #f2f2f2; }
+    :root {
+      color-scheme: dark;
+      --primary: #6a5af9;
+      --primary-2: #8b5cf6;
+      --accent: #22d3ee;
+      --bg: #0a0c16;
+      --surface: rgba(20, 23, 43, .82);
+      --surface-solid: #14172b;
+      --ink: #e8ebff;
+      --ink-soft: #a7adcf;
+      --line: rgba(255,255,255,.08);
+      --danger: #fb5a7e;
+      --success: #34d399;
+      --radius: 18px;
+      --glow: 0 0 0 1px rgba(255,255,255,.03), 0 18px 50px rgba(0,0,0,.6);
+      --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--font);
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ---- Animated gradient background ---- */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(60% 45% at 15% 8%, rgba(106,90,249,.32), transparent 60%),
+        radial-gradient(50% 40% at 88% 16%, rgba(34,211,238,.22), transparent 60%),
+        radial-gradient(55% 50% at 50% 100%, rgba(139,92,246,.22), transparent 60%),
+        linear-gradient(180deg, #0a0c16, #0d1022);
+    }
+    .bg::before, .bg::after {
+      content: "";
+      position: fixed;
+      width: 55vmax; height: 55vmax;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: .5;
+      z-index: -1;
+      animation: drift 26s ease-in-out infinite;
+    }
+    .bg::before {
+      background: #6a5af9;
+      top: -15vmax; left: -10vmax;
+    }
+    .bg::after {
+      background: var(--accent);
+      bottom: -18vmax; right: -12vmax;
+      animation-delay: -13s;
+    }
+    @keyframes drift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(6vmax,4vmax) scale(1.15); }
+    }
+
+    /* ---- Top bar ---- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.1rem clamp(1.25rem, 5vw, 3rem);
+      animation: fadeDown .6s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand .logo {
+      flex-shrink: 0;
+    }
+    .brand .logo img {
+      height: 52px;
+      width: auto;
+      max-width: 180px;
+      border-radius: 12px;
+      object-fit: contain;
+      display: block;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .brand small {
+      display: block;
+      font-weight: 500;
+      color: var(--ink-soft);
+      font-size: .78rem;
+    }
+
+    /* ---- Layout ---- */
+    .wrap {
+      flex: 1;
+      display: grid;
+      gap: 1.5rem;
+      align-content: start;
+      width: min(920px, 100% - 2.5rem);
+      margin: 0 auto;
+      padding: .5rem 0 3rem;
+    }
+
+    /* ---- Gradient-outline cards ---- */
+    .card {
+      position: relative;
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        linear-gradient(150deg, rgba(139,92,246,.55), rgba(255,255,255,.06) 40%, rgba(34,211,238,.45)) border-box;
+      border: 1px solid transparent;
+      box-shadow: var(--glow);
+      backdrop-filter: blur(10px);
+      animation: cardIn .6s ease both;
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .card h2 {
+      font-size: 1.35rem;
+      display: flex; align-items: center; gap: .55rem;
+      letter-spacing: -.015em;
+    }
+    .card h3 {
+      font-size: 1rem;
+      display: flex; align-items: center; gap: .5rem;
+      letter-spacing: -.01em;
+    }
+    .card h3 .step {
+      width: 27px; height: 27px; border-radius: 9px;
+      display: inline-grid; place-items: center;
+      color: #fff; font-size: .85rem; font-weight: 700; flex: none;
+      background: linear-gradient(140deg, var(--primary-2), var(--accent));
+      box-shadow: 0 0 16px rgba(106,90,249,.45);
+    }
+    .card p.hint { color: var(--ink-soft); font-size: .85rem; line-height: 1.5; margin: .4rem 0 1rem; }
+
+    .card-accent {
+      background:
+        linear-gradient(rgba(22,25,48,.92), rgba(22,25,48,.92)) padding-box,
+        linear-gradient(140deg, var(--primary-2), var(--accent), var(--primary)) border-box;
+    }
+
+    /* ---- Animated gradient divider ---- */
+    .divider {
+      border: 0;
+      height: 1px;
+      margin: 1.5rem 0;
+      background: linear-gradient(90deg, transparent, rgba(139,92,246,.6), rgba(34,211,238,.6), transparent);
+      background-size: 200% 100%;
+      animation: shimmer 6s linear infinite;
+    }
+
+    /* ---- Form fields ---- */
+    .field { position: relative; margin-bottom: 1.1rem; }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: .95rem 1rem;
+      color: var(--ink);
+      font-family: inherit; font-size: .95rem;
+      background: rgba(12,14,26,.7);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: transparent;
+      background: rgba(18,21,40,.85);
+      box-shadow:
+        0 0 0 1px var(--primary),
+        0 0 0 4px rgba(106,90,249,.18),
+        0 0 28px rgba(139,92,246,.35);
+    }
+    .field input::placeholder { color: transparent; }
+
+    input[type="password"], input[type="text"] { background: rgba(12,14,26,.7); }
+
+    .floating {
+      position: absolute;
+      top: .92rem; left: .95rem;
+      padding: 0 .3rem;
+      color: var(--ink-soft);
+      font-size: .95rem;
+      pointer-events: none;
+      transition: all .18s cubic-bezier(.4,0,.2,1);
+      border-radius: 6px;
+    }
+    .field:focus-within .floating,
+    .field input:not(:placeholder-shown) + .floating {
+      top: -0.7rem;
+      left: .65rem;
+      font-size: .74rem;
+      color: var(--accent);
+      background: var(--surface-solid);
+      text-shadow: 0 0 12px rgba(34,211,238,.5);
+      padding: 0 .4rem;
+    }
+
+    /* ---- File drop zone ---- */
+    .file-drop {
+      display: block;
+      width: 100%;
+      border: 2px dashed rgba(139,92,246,.4);
+      border-radius: 14px;
+      padding: 1.35rem;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: .9rem;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      transition: all .18s ease;
+      background: linear-gradient(140deg, rgba(139,92,246,.08), rgba(34,211,238,.06));
+    }
+    .file-drop:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 24px rgba(139,92,246,.3) inset, 0 0 20px rgba(34,211,238,.15);
+    }
+    .file-drop.chosen {
+      border-style: solid;
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 0 26px rgba(34,211,238,.25);
+    }
+
+    /* ---- Buttons ---- */
+    .btn {
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      width: 100%;
+      padding: .92rem 1rem;
+      border: none; border-radius: 13px;
+      font-family: inherit; font-size: .95rem; font-weight: 600;
+      color: #fff; cursor: pointer;
+      background: linear-gradient(120deg, var(--primary), var(--primary-2), var(--accent));
+      background-size: 220% 220%;
+      animation: hue 6s linear infinite;
+      box-shadow: 0 8px 30px rgba(106,90,249,.45);
+      overflow: hidden;
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn:hover { transform: translateY(-2px) scale(1.012); box-shadow: 0 14px 40px rgba(139,92,246,.6); filter: brightness(1.06); }
+    .btn:active { transform: translateY(0) scale(.99); }
+    .btn::after {
+      content: "";
+      position: absolute; top: 0; left: -40%;
+      width: 30%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent);
+      transform: skewX(-20deg);
+      animation: shine 3.2s ease-in-out infinite;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      box-shadow: none;
+    }
+    .btn.secondary::after { display: none; }
+    .btn.secondary:hover { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 20px rgba(139,92,246,.25); }
+    .btn.logout {
+      width: auto; padding: .5rem 1rem;
+      background: transparent; color: var(--danger);
+      border: 1px solid rgba(251,90,126,.45); box-shadow: none;
+    }
+    .btn.logout::after { display: none; }
+    .btn.logout:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; filter: none !important; box-shadow: none !important; }
+
+    /* ---- Booking builder ---- */
+    .booking-row {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.15rem 1.15rem 1rem;
+      background: rgba(12,14,26,.45);
+      margin-bottom: 1rem;
+      transition: border-color .15s ease, box-shadow .15s ease, opacity .2s ease, transform .2s ease;
+    }
+    .booking-row:hover { border-color: rgba(139,92,246,.4); box-shadow: 0 0 24px rgba(139,92,246,.12); }
+    .booking-row.removing { opacity: 0; transform: translateX(24px); }
+    .booking-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: .9rem;
+    }
+    .mini-field label {
+      display: block;
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--ink-soft);
+      margin-bottom: .35rem;
+    }
+    .mini-field input {
+      width: 100%;
+      padding: .7rem .85rem;
+      color: var(--ink);
+      font-family: inherit; font-size: .9rem;
+      background: rgba(12,14,26,.7);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .mini-field input::placeholder { color: rgba(247,250,255,.28); }
+    .mini-field input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(106,90,249,.2), 0 0 20px rgba(139,92,246,.28);
+    }
+    .mini-field input.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(251,90,126,.18);
+    }
+    .mini-field input[type="date"]::-webkit-calendar-picker-indicator,
+    .mini-field input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(.8); cursor: pointer; }
+    .hint-live {
+      display: block;
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: .3rem;
+      min-height: 1.1em;
+      letter-spacing: .02em;
+    }
+    .span2 { grid-column: span 2; }
+    .row-remove {
+      width: auto;
+      margin-top: .9rem;
+      padding: .45rem .95rem;
+      font-size: .82rem;
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(251,90,126,.4);
+      box-shadow: none;
+    }
+    .row-remove::after { display: none; }
+    .row-remove:hover { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: 0 0 22px rgba(251,90,126,.4); }
+    .add-row-btn { width: auto; }
+
+    /* ---- Table ---- */
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(12,14,26,.5);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .8rem .95rem; text-align: left; font-size: .875rem; }
+    th {
+      background: linear-gradient(120deg, rgba(139,92,246,.16), rgba(34,211,238,.12));
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-size: .72rem;
+    }
+    tbody tr { border-top: 1px solid var(--line); transition: background .15s ease, transform .15s ease; }
+    tbody tr:hover { background: rgba(139,92,246,.08); }
+    .pill {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .32rem .6rem; border-radius: 999px;
+      color: var(--ink);
+      border: 1px solid rgba(52,211,153,.4);
+      font-size: .78rem; font-weight: 600;
+      background: linear-gradient(120deg, rgba(52,211,153,.14), rgba(34,211,238,.1));
+      box-shadow: 0 0 12px rgba(52,211,153,.15);
+    }
+    .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    /* ---- Code preview ---- */
+    pre {
+      background: #0b0d1a;
+      color: #b8d4ff;
+      border: 1px solid rgba(139,92,246,.25);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+      padding: 1rem 1.1rem;
+      border-radius: 14px;
+      overflow-x: auto;
+      max-height: 280px;
+      font-size: .82rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .msg { margin-top: .8rem; font-size: .9rem; min-height: 1.2em; }
+
     .hidden { display: none !important; }
+
+    .foot { text-align: center; color: var(--ink-soft); font-size: .8rem; padding-bottom: 1.5rem; }
+
+    /* ---- Animations ---- */
+    @keyframes hue { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes shine { 0% { left: -40%; } 60%, 100% { left: 140%; } }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+    .card:nth-child(1) { animation-delay: .05s; }
+    .card:nth-child(2) { animation-delay: .15s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+    }
+    @media (max-width: 640px) {
+      .card { padding: 1.25rem; }
+      .topbar { flex-wrap: wrap; }
+      .booking-grid { grid-template-columns: 1fr 1fr; }
+    }
   </style>
 </head>
 <body>
+  <div class="bg"></div>
 
-  <!-- LOGIN CARD -->
-  <div id="loginCard" class="card">
-    <h2>Dashboard Access</h2>
-    <form id="loginForm" onsubmit="handleLogin(event)">
-      <input type="password" id="adminPassword" placeholder="Dashboard Password (default: admin123)" required />
-      <button type="submit" id="loginBtn">Unlock Dashboard</button>
-    </form>
-    <p id="loginError" style="color: red; margin-top: 0.5rem;"></p>
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <img src="assets/logo_big.jpg" alt="SLUB Room Booking Desk Logo">
+      </div>
+      <div>SLUB Room Booking Desk
+        <small>Automation &amp; Scheduling Console</small>
+      </div>
+    </div>
+    <button class="btn logout hidden" id="logoutBtn" onclick="handleLogout()">&#128274; Lock</button>
   </div>
 
-  <!-- CONTROL PANEL -->
-  <div id="panelCard" class="card hidden">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <h2>Booking Automation Manager</h2>
-      <button class="logout" id="logoutBtn" style="width: auto; padding: 0.4rem 1rem;" onclick="handleLogout()">Lock</button>
+  <div class="wrap">
+
+    <!-- LOGIN CARD -->
+    <div id="loginCard" class="card card-accent">
+      <h2>&#128273; Dashboard Access</h2>
+      <p class="hint">Enter the admin password to unlock the booking automation console.</p>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <input type="password" id="adminPassword" placeholder=" " autocomplete="off" required />
+          <label class="floating" for="adminPassword">Dashboard password</label>
+        </div>
+        <button type="submit" id="loginBtn" class="btn">&#128275; Unlock Dashboard</button>
+      </form>
+      <p id="loginError" class="msg" style="color:var(--danger);"></p>
     </div>
 
-    <hr style="margin: 1rem 0; border: 0; border-top: 1px solid #ddd;" />
+    <!-- CONTROL PANEL -->
+    <div id="panelCard" class="card hidden">
+      <h2>&#128230; Booking Automation Manager</h2>
+      <p class="hint">Add university accounts and upload a scheduling file. Bookings are automatically split across accounts to bypass the 4-hour daily per-account limit.</p>
 
-    <h3>1. Manage University Accounts</h3>
-    <p style="font-size: 0.85rem; color: #555;">Add accounts here. The system will automatically split bookings across them to bypass the 4-hour daily per-account limit.</p>
-    <form id="accountForm" onsubmit="handleAddAccount(event)">
-      <input type="text" id="accUsername" placeholder="University Username / Email" required />
-      <input type="password" id="accPassword" placeholder="University Password" required />
-      <button type="submit">Add / Update Account</button>
-    </form>
-    <table id="accountsTable">
-      <thead>
-        <tr><th>Registered Accounts</th></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+      <hr class="divider">
 
-    <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid #ddd;" />
+      <h3><span class="step">1</span> Manage University Accounts</h3>
+      <p class="hint">Add your SLUB / university credentials. The system rotates between all saved accounts for each booking.</p>
+      <form id="accountForm" onsubmit="handleAddAccount(event)">
+        <div class="field">
+          <input type="text" id="accUsername" placeholder=" " autocomplete="off" required />
+          <label class="floating" for="accUsername">University username / email</label>
+        </div>
+        <div class="field">
+          <input type="password" id="accPassword" placeholder=" " autocomplete="off" required />
+          <label class="floating" for="accPassword">University password</label>
+        </div>
+        <button type="submit" class="btn">&#10010; Add / Update Account</button>
+      </form>
+      <div style="height:1rem"></div>
+      <div class="table-wrap">
+        <table id="accountsTable">
+          <thead>
+            <tr><th>Registered Accounts</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
 
-    <h3>2. Upload Booking JSON File</h3>
-    <p style="font-size: 0.85rem; color: #555;">Uses your standard JSON structure: <code>{"mm/dd/yyyy": ["hh:mm", "mm/dd/yyyy", "hh:mm", "roomname", "title"]}</code></p>
-    <form id="uploadForm" onsubmit="handleUpload(event)">
-      <input type="file" id="jsonFile" accept=".json" required />
-      <button type="submit">Upload & Auto-Schedule</button>
-    </form>
-    <p id="uploadMsg" style="color: green; font-size: 0.9rem;"></p>
+      <hr class="divider">
 
-    <h3>Current Active Queue & Account Distribution</h3>
-    <pre id="jsonPreview">Loading...</pre>
+      <h3><span class="step">2</span> Create a Booking <span id="builderCount" style="font-size:.8rem;color:var(--ink-soft);font-weight:500;margin-left:auto;"></span></h3>
+      <p class="hint">Use the date and time pickers &mdash; the small text below each field always shows the value in German format <strong>TT.MM.JJJJ</strong> / 24-hour <strong>HH:MM</strong>, regardless of your browser&rsquo;s location. Times after midnight on the same date automatically roll over to the next day. Everything is converted into the booking file automatically; add as many bookings as you like, then generate &amp; schedule them all at once.</p>
+
+      <div id="bookingRows"></div>
+
+      <div style="display:flex; gap:.75rem; flex-wrap:wrap; margin-top:.25rem;">
+        <button type="button" class="btn secondary add-row-btn" onclick="addBookingRow()">&#10133; Add booking</button>
+        <button type="button" class="btn" onclick="handleGenerateBooking()">&#128227; Generate &amp; Schedule</button>
+      </div>
+      <p id="builderMsg" class="msg"></p>
+
+      <hr class="divider">
+
+      <h3><span class="step">3</span> Upload Raw JSON File <span style="font-size:.75rem;color:var(--ink-soft);font-weight:500;">(advanced)</span></h3>
+      <p class="hint">Prefer writing the file yourself? Uses your standard JSON structure:
+        <code style="background:rgba(139,92,246,.2);color:var(--accent);padding:2px 6px;border-radius:6px;font-size:.8rem;">{&quot;mm/dd/yyyy&quot;: [&quot;hh:mm&quot;, &quot;mm/dd/yyyy&quot;, &quot;hh:mm&quot;, &quot;roomname&quot;, &quot;title&quot;]}</code>
+      </p>
+      <form id="uploadForm" onsubmit="handleUpload(event)">
+        <label class="file-drop" for="jsonFile" id="fileDrop">&#128196; Click to choose a <strong>.json</strong> booking file&hellip;<br><span id="fileName" style="font-size:.8rem;opacity:.7"></span></label>
+        <input type="file" id="jsonFile" accept=".json" class="hidden" onchange="updateFileLabel()" required />
+        <button type="submit" class="btn">&#128227; Upload &amp; Auto-Schedule</button>
+      </form>
+      <p id="uploadMsg" class="msg"></p>
+
+      <hr class="divider">
+
+      <h3>&#128203; Current Active Queue &amp; Account Distribution</h3>
+      <pre id="jsonPreview">Loading...</pre>
+    </div>
+
   </div>
 
+  <div class="foot">SLUB Room Booking Desk &middot; Automation Console</div>
+
   <script>
+    function updateFileLabel() {
+      const file = document.getElementById('jsonFile').files[0];
+      const drop = document.getElementById('fileDrop');
+      const name = document.getElementById('fileName');
+      if (file) {
+        drop.classList.add('chosen');
+        name.textContent = file.name;
+      }
+    }
+
     async function checkSession() {
       try {
         const res = await fetch('/api/session');
@@ -73,10 +541,13 @@
         if (data.loggedIn) {
           document.getElementById('loginCard').classList.add('hidden');
           document.getElementById('panelCard').classList.remove('hidden');
+          document.getElementById('logoutBtn').classList.remove('hidden');
+          if (!document.getElementById('bookingRows').children.length) addBookingRow();
           loadData();
         } else {
           document.getElementById('loginCard').classList.remove('hidden');
           document.getElementById('panelCard').classList.add('hidden');
+          document.getElementById('logoutBtn').classList.add('hidden');
         }
       } catch (err) {
         console.error("Session check failed:", err);
@@ -95,7 +566,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password })
         });
-        
+
         if (res.ok) {
           document.getElementById('adminPassword').value = '';
           checkSession();
@@ -131,7 +602,7 @@
             tbody.innerHTML = '<tr><td>No accounts added yet.</td></tr>';
           } else {
             users.forEach(u => {
-              tbody.innerHTML += `<tr><td>${u}</td></tr>`;
+              tbody.innerHTML += `<tr><td><span class="pill">${u}</span></td></tr>`;
             });
           }
         }
@@ -172,6 +643,27 @@
       }
     }
 
+    async function doUpload(formData, msgEl, extraMsg) {
+      msgEl.textContent = "Uploading…";
+      msgEl.style.color = "var(--ink-soft)";
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (res.ok) {
+          const prefix = extraMsg ? extraMsg() : '';
+          msgEl.textContent = (prefix ? prefix + ' ' : '') + '✓ Bookings balanced across accounts and scheduled!';
+          msgEl.style.color = "var(--success)";
+          loadData();
+        } else {
+          const err = await res.json();
+          msgEl.textContent = err.error || "Upload failed.";
+          msgEl.style.color = "var(--danger)";
+        }
+      } catch (err) {
+        msgEl.textContent = 'Network error during upload.';
+        msgEl.style.color = "var(--danger)";
+      }
+    }
+
     async function handleUpload(e) {
       e.preventDefault();
       const fileInput = document.getElementById('jsonFile');
@@ -179,20 +671,199 @@
 
       const formData = new FormData();
       formData.append('bookingFile', fileInput.files[0]);
-
-      try {
-        const res = await fetch('/api/upload', { method: 'POST', body: formData });
-        if (res.ok) {
-          document.getElementById('uploadMsg').textContent = "File processed, balanced across accounts, and scheduled!";
-          loadData();
-        } else {
-          const err = await res.json();
-          alert(err.error || "Upload failed.");
-        }
-      } catch (err) {
-        alert('Network error during upload.');
-      }
+      await doUpload(formData, document.getElementById('uploadMsg'));
     }
+
+    // ---- Booking builder ----
+    function bookingRowTemplate() {
+      return `
+        <div class="booking-row">
+          <div class="booking-grid">
+            <div class="mini-field"><label>Start date</label><input type="date" class="bk-start-date" lang="de-DE"><span class="hint-live"></span></div>
+            <div class="mini-field"><label>Start time</label><input type="time" class="bk-start-time" lang="de-DE" step="60"><span class="hint-live"></span></div>
+            <div class="mini-field"><label>End date</label><input type="date" class="bk-end-date" lang="de-DE"><span class="hint-live"></span></div>
+            <div class="mini-field"><label>End time</label><input type="time" class="bk-end-time" lang="de-DE" step="60"><span class="hint-live"></span></div>
+            <div class="mini-field span2"><label>Room name</label><input type="text" class="bk-room" placeholder="e.g. Gruppenraum 0.46"></div>
+            <div class="mini-field span2"><label>Title</label><input type="text" class="bk-title" placeholder="e.g. Nachbereitung Vorlesung 2"></div>
+          </div>
+          <button type="button" class="btn row-remove" onclick="removeBookingRow(this)">&#10005; Remove</button>
+        </div>`;
+    }
+
+    function addBookingRow() {
+      document.getElementById('bookingRows').insertAdjacentHTML('beforeend', bookingRowTemplate());
+      updateRemoveButtons();
+      updateBuilderCount();
+    }
+
+    function removeBookingRow(btn) {
+      const row = btn.closest('.booking-row');
+      const rows = document.querySelectorAll('#bookingRows .booking-row');
+      if (rows.length <= 1) return;
+      row.classList.add('removing');
+      setTimeout(() => {
+        row.remove();
+        updateRemoveButtons();
+        updateBuilderCount();
+      }, 200);
+    }
+
+    function updateRemoveButtons() {
+      const rows = document.querySelectorAll('#bookingRows .booking-row');
+      rows.forEach(r => { r.querySelector('.row-remove').disabled = rows.length <= 1; });
+    }
+
+    function updateBuilderCount() {
+      const count = document.querySelectorAll('#bookingRows .booking-row').length;
+      document.getElementById('builderCount').textContent = count === 1 ? '1 booking' : `${count} bookings`;
+    }
+
+    // ---- Date + time parsing (handles native picker ISO values and German input) ----
+    function normDate(y, mo, d) {
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      return { y, m: mo, d };
+    }
+    function toDateParts(str) {
+      str = (str || '').trim();
+      // ISO from native date input: YYYY-MM-DD
+      let m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) return normDate(+m[1], +m[2], +m[3]);
+      // German dd.mm.yyyy or dd/mm/yyyy
+      m = str.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+      if (m) return normDate(+m[3], +m[2], +m[1]);
+      return null;
+    }
+    function fmtDE({ d, m, y }) { return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`; }
+    function fmtISO({ d, m, y }) { return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+    function fmtUS({ d, m, y }) { return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}/${y}`; }
+
+    function normalizeTime(str) {
+      str = (str || '').trim();
+      if (!/^\d{1,2}:\d{2}$/.test(str)) return null;
+      const [h, mi] = str.split(':').map(Number);
+      if (h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+      return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+    }
+
+    // Live German-format readback under each date/time picker
+    function refreshLiveHints() {
+      document.querySelectorAll('.bk-start-date, .bk-end-date, .bk-start-time, .bk-end-time').forEach(input => {
+        const hint = input.parentElement.querySelector('.hint-live');
+        if (!hint) return;
+        let text = '';
+        if (input.type === 'date') {
+          const p = toDateParts(input.value);
+          if (p) text = '→ ' + fmtDE(p);
+        } else {
+          const t = normalizeTime(input.value);
+          if (t) text = '→ ' + t;
+        }
+        hint.textContent = text;
+      });
+    }
+
+    function buildBookingsFromForm() {
+      const rows = document.querySelectorAll('#bookingRows .booking-row');
+      const bookings = {};
+      const dupes = {};
+      const notes = [];
+      let error = '';
+
+      rows.forEach((row) => {
+        const inputs = {};
+        ['bk-start-date', 'bk-start-time', 'bk-end-date', 'bk-end-time', 'bk-room', 'bk-title'].forEach(cls => {
+          inputs[cls] = row.querySelector('.' + cls);
+        });
+
+        const startDate = toDateParts(inputs['bk-start-date'].value);
+        const endDate = toDateParts(inputs['bk-end-date'].value);
+        const startTime = normalizeTime(inputs['bk-start-time'].value);
+        const endTime = normalizeTime(inputs['bk-end-time'].value);
+        const room = inputs['bk-room'].value.trim();
+        const title = inputs['bk-title'].value.trim();
+
+        inputs['bk-start-date'].classList.toggle('invalid', !startDate);
+        inputs['bk-end-date'].classList.toggle('invalid', !endDate);
+        inputs['bk-start-time'].classList.toggle('invalid', !startTime);
+        inputs['bk-end-time'].classList.toggle('invalid', !endTime);
+        inputs['bk-room'].classList.toggle('invalid', !room);
+        inputs['bk-title'].classList.toggle('invalid', !title);
+
+        if (!startDate || !endDate || !startTime || !endTime || !room || !title) {
+          if (!error) {
+            error = 'Please fill in all fields with valid values.';
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return;
+        }
+
+        const [sh, smi] = startTime.split(':').map(Number);
+        const [eh, emi] = endTime.split(':').map(Number);
+        const start = new Date(startDate.y, startDate.m - 1, startDate.d, sh, smi);
+        let end = new Date(endDate.y, endDate.m - 1, endDate.d, eh, emi);
+        let rolledOver = false;
+
+        // Same-day end time earlier than start means "ends after midnight"
+        // → roll the end date over to the next day (e.g. 11:00 → 00:05 next day)
+        if (fmtISO(startDate) === fmtISO(endDate) && end < start) {
+          const next = new Date(start);
+          next.setDate(next.getDate() + 1);
+          endDate.y = next.getFullYear();
+          endDate.m = next.getMonth() + 1;
+          endDate.d = next.getDate();
+          end = new Date(endDate.y, endDate.m - 1, endDate.d, eh, emi);
+          rolledOver = true;
+          inputs['bk-end-date'].value = fmtISO(endDate);
+        }
+
+        if (end <= start) {
+          if (!error) {
+            error = `Booking ends before it starts: ${fmtDE(endDate)} ${endTime} is earlier than ${fmtDE(startDate)} ${startTime}.`;
+          }
+          return;
+        }
+        if (rolledOver) {
+          notes.push(`booking ${fmtDE(startDate)} ${startTime}–${fmtDE(endDate)} ${endTime}`);
+        }
+
+        const key = fmtUS(startDate);
+        if (key in bookings) dupes[key] = (dupes[key] || 1) + 1;
+        bookings[key] = [startTime, fmtUS(endDate), endTime, room, title];
+      });
+
+      return { bookings, dupes, error, notes };
+    }
+
+    async function handleGenerateBooking() {
+      const msgEl = document.getElementById('builderMsg');
+      const { bookings, dupes, error, notes } = buildBookingsFromForm();
+
+      if (error) {
+        msgEl.textContent = error;
+        msgEl.style.color = "var(--danger)";
+        return;
+      }
+      if (Object.keys(bookings).length === 0) {
+        msgEl.textContent = 'Add at least one booking before generating.';
+        msgEl.style.color = "var(--danger)";
+        return;
+      }
+
+      const dupDates = Object.keys(dupes);
+      const parts = [];
+      if (notes.length) parts.push('End time after midnight — end date rolled to next day: ' + notes.join(', '));
+      if (dupDates.length) parts.push('⚠ ' + dupDates.join(', ') + ' has more than one booking — only the last entry is kept.');
+      const prefix = parts.join('. ');
+
+      const file = new File([JSON.stringify(bookings, null, 2)], 'bookings.json', { type: 'application/json' });
+      const formData = new FormData();
+      formData.append('bookingFile', file);
+      await doUpload(formData, msgEl, () => prefix);
+    }
+
+    // Live German-format / 24h readback below the pickers
+    document.getElementById('bookingRows').addEventListener('input', refreshLiveHints);
 
     // Run initial check on page load
     checkSession();
